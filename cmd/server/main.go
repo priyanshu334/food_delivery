@@ -9,8 +9,10 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/priyanshu334/zomatoclone/internal/auth"
 	"github.com/priyanshu334/zomatoclone/internal/config"
 	"github.com/priyanshu334/zomatoclone/internal/db"
+
 	"github.com/priyanshu334/zomatoclone/internal/logger"
 )
 
@@ -20,8 +22,13 @@ func main() {
 	cfg := config.LoadConfig()
 
 	db.Connect(cfg)
-
+	db.DB.AutoMigrate(&auth.User{})
 	app := fiber.New()
+
+	repo := auth.NewRepository(db.DB)
+	service := auth.NewService(repo, cfg.JWTSecret)
+	handler := auth.NewHandler(service)
+	auth.RegisterRoutes(app, handler)
 
 	app.Get("/health", func(c fiber.Ctx) error {
 		return c.JSON(fiber.Map{
